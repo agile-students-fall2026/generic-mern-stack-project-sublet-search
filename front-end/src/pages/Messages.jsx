@@ -10,8 +10,9 @@ function saveUnreadCount(count) {
 }
 
 export default function Messages(){
-    const storedUser = JSON.parse(localStorage.getItem("user") || "null");
-    const currentUserId = storedUser?.id || "user1";
+    const token = localStorage.getItem("token");
+    const user = JSON.parse(localStorage.getItem("user"));
+    const currentUserId = user ? user.id : null;
     const [conversations, setConversations] = useState([]);
     const [currentConversation, setCurrentConversation] = useState(null);
     const [error, setError] = useState("");
@@ -20,7 +21,7 @@ export default function Messages(){
         async function loadConversations() {
             try {
                 const response = await fetch("/api/conversations", {
-                    headers: { "x-user-id": currentUserId }
+                    headers: { Authorization: "Bearer " + token }
                 });
 
                 if (!response.ok) {
@@ -48,7 +49,7 @@ export default function Messages(){
         }
 
         loadConversations();
-    }, [currentUserId]);
+    }, [currentUserId, token]);
 
     function getUserName(userId) {
         if (userId === "user1") {

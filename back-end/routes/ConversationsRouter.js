@@ -2,9 +2,13 @@ import express from "express";
 import fs from "fs";
 import multer from "multer";
 import path from "path";
-import conversationsMockData from "../data/conversationsMockData.js";
+import Conversation from "../models/Conversation.js";
+import { authenticate, requireAuth } from "../middleware/auth.js";
 
 const router = express.Router();
+
+// You must be logged in to use chat. The logged-in user's id is req.userId.
+router.use(authenticate, requireAuth);
 
 fs.mkdirSync("public/uploads/documents", { recursive: true });
 
@@ -18,102 +22,86 @@ const documentUpload = multer({
     })
 });
 
-router.get("/", (req, res) => {
-    const userConvos = []
-
-    for (const convo of conversationsMockData){
-        if (convo.userOne == req.userId || convo.userTwo == req.userId){
-            userConvos.push(convo)
-        }
-    }
+router.get("/", async (req, res) => {
+    const userConvos = await Conversation.find({
+        $or: [{ userOne: req.userId }, { userTwo: req.userId }]
+    })
 
     return res.json(userConvos)
 })
 
-router.get("/:conversationId/messages", (req, res) => {
-    const convoId = req.params.conversationId
+router.get("/:conversationId/messages", async (req, res) => {
+    const convo = await Conversation.findOne({ conversationId: req.params.conversationId })
 
-    for (const convo of conversationsMockData){
-        if (convo.conversationId == convoId){
-            return res.json(convo)
-        }
+    if (!convo){
+        return res.status(404).send("Did not find conversation with this ID")
     }
 
-    return res.status(404).send("Did not find conversation with this ID")
+    if (convo.userOne != req.userId && convo.userTwo != req.userId){
+        return res.status(403).send("Not allowed to access this conversation")
+    }
+
+    return res.json(convo)
 })
 
 
-router.post("/", (req, res) => {
+router.post("/", async (req, res) => {
     const body = req.body
-
-    if (!req.body.userOne){
-        return res.status(400).send("Missing user one parameter")
-    }
 
     if (!req.body.userTwo){
         return res.status(400).send("Missing user two parameter")
     }
 
-    const newId = conversationsMockData[conversationsMockData.length - 1].conversationId + 1
-    const newConvo = {
+    const newId = await Conversation.countDocuments() + 1
+    const newConvo = await Conversation.create({
         conversationId: newId,
-        userOne: body.userOne,
+        userOne: req.userId,
         userTwo: body.userTwo,
         messages: []
-    }
-
-    conversationsMockData.push(newConvo)
+    })
 
     res.json(newConvo)
 })
 
-router.post("/:conversationId/messages", (req, res) => {
-    const convoId = req.params.conversationId
-
-    if (!req.body.sender || !req.body.content){
+router.post("/:conversationId/messages", async (req, res) => {
+    if (!req.body.content){
         return res.status(404).send("Field missing")
     }
 
-    const senderId = req.body.sender
-    const content = req.body.content
-    
+    const senderId = req.userId
+    const convo = await Conversation.findOne({ conversationId: req.params.conversationId })
 
-    for (let i = 0; i < conversationsMockData.length; i += 1){
-        if (conversationsMockData[i]["conversationId"] == convoId){
-
-            if (
-                senderId != conversationsMockData[i]["userOne"] &&
-                senderId != conversationsMockData[i]["userTwo"]
-            ){
-                return res.status(403).send("Not allowed to access this conversation")
-            }
-
-            const newMessage = {"sender": senderId, "date": new Date(), "content": content, "userOneRead": false, "userTwoRead": false}
-
-            if (senderId == conversationsMockData[i]["userOne"]){
-                newMessage["userOneRead"] = true
-            }
-            else{
-                newMessage["userTwoRead"] = true
-            }
-
-            conversationsMockData[i]["messages"].push(newMessage)
-
-            return res.json(newMessage)
-        }
+    if (!convo){
+        return res.status(404).send("Conversation Id not found")
     }
 
-    
-    return  res.status(404).send("Conversation Id not found")
+    if (convo.userOne != senderId && convo.userTwo != senderId){
+        return res.status(403).send("Not allowed to access this conversation")
+    }
+
+    const newMessage = {
+        sender: senderId,
+        date: new Date(),
+        content: req.body.content,
+        userOneRead: senderId == convo.userOne,
+        userTwoRead: senderId == convo.userTwo
+    }
+
+    convo.messages.push(newMessage)
+    await convo.save()
+
+    return res.json(newMessage)
 });
 
-router.post("/:conversationId/documents", documentUpload.single("document"), (req, res) => {
-    const conversation = conversationsMockData.find(
-        (convo) => convo.conversationId == req.params.conversationId
-    );
+router.post("/:conversationId/documents", documentUpload.single("document"), async (req, res) => {
+    const conversation = await Conversation.findOne({ conversationId: req.params.conversationId });
 
     if (!conversation) {
         return res.status(404).send("Conversation Id not found");
+    }
+
+    if (conversation.userOne != req.userId && conversation.userTwo != req.userId) {
+        return res.status(403).send("Not allowed to access this conversation");
     }
 
     if (!req.file) {
@@ -127,36 +115,29 @@ router.post("/:conversationId/documents", documentUpload.single("document"), (re
     });
 });
 
-router.patch("/:conversationId/read", (req, res) => {
-    if (!req.body.reader){
-        return res.status(404).send("Reader not found")
+router.patch("/:conversationId/read", async (req, res) => {
+    const reader = req.userId
+    const convo = await Conversation.findOne({ conversationId: req.params.conversationId })
+
+    if (!convo){
+        return res.status(404).json("Conversation id not found")
     }
 
-    const reader = req.body.reader
-    const convoId = req.params.conversationId
+    if (convo.userOne != reader && convo.userTwo != reader){
+        return res.status(404).send("Reader not found within given conversation id")
+    }
 
-    for (let i = 0; i < conversationsMockData.length; i+=1){
-        if (convoId == conversationsMockData[i]["conversationId"]){
-            if (reader == conversationsMockData[i]["userOne"]){
-                for (let j = 0; j < conversationsMockData[i]["messages"].length; j += 1){
-                    conversationsMockData[i]["messages"][j]["userOneRead"] = true;
-                }
-                return res.send("Successfully processed read")
-            }
-
-            else if (reader == conversationsMockData[i]["userTwo"]){
-                for (let j = 0; j < conversationsMockData[i]["messages"].length; j += 1){
-                    conversationsMockData[i]["messages"][j]["userTwoRead"] = true;
-                }
-                return res.send("Successfully processed read")
-            }
-            else{
-                return res.status(404).send("Reader not found within given conversation id")
-            }
+    for (const message of convo.messages){
+        if (reader == convo.userOne){
+            message.userOneRead = true
+        }
+        else{
+            message.userTwoRead = true
         }
     }
 
-    return res.status(404).json("Conversation id not found")
+    await convo.save()
+    return res.send("Successfully processed read")
 });
 
 export default router;

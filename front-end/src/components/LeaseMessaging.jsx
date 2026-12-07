@@ -8,6 +8,7 @@ export default function LeaseMessaging({
     onMessagesRead,
     onBack
 }) {
+    const token = localStorage.getItem("token");
     const [message, setMessage] = useState("");
     const [messages, setMessages] = useState([]);
     const [firstUnreadIndex, setFirstUnreadIndex] = useState(-1);
@@ -24,7 +25,7 @@ export default function LeaseMessaging({
             try {
                 const response = await fetch(
                     `/api/conversations/${conversationId}/messages`,
-                    { headers: { "x-user-id": currentUserId } }
+                    { headers: { Authorization: "Bearer " + token } }
                 );
 
                 if (!response.ok) {
@@ -55,11 +56,7 @@ export default function LeaseMessaging({
                         `/api/conversations/${conversationId}/read`,
                         {
                             method: "PATCH",
-                            headers: {
-                                "Content-Type": "application/json",
-                                "x-user-id": currentUserId
-                            },
-                            body: JSON.stringify({ reader: currentUserId })
+                            headers: { Authorization: "Bearer " + token }
                         }
                     );
 
@@ -77,7 +74,7 @@ export default function LeaseMessaging({
         }
 
         loadMessages();
-    }, [conversationId, currentUserId, onMessagesRead]);
+    }, [conversationId, currentUserId, onMessagesRead, token]);
 
     async function handleSend(e) {
         e.preventDefault();
@@ -96,12 +93,9 @@ export default function LeaseMessaging({
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
-                        "x-user-id": currentUserId
+                        Authorization: "Bearer " + token
                     },
-                    body: JSON.stringify({
-                        sender: currentUserId,
-                        content: message.trim()
-                    })
+                    body: JSON.stringify({ content: message.trim() })
                 }
             );
 
