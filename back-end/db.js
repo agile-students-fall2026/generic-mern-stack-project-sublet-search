@@ -2,8 +2,10 @@ import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 import User from "./models/User.js";
 import Listing from "./models/Listing.js";
+import Conversation from "./models/Conversation.js";
 import demoListings from "./data/listings.js";
 import demoUsers from "./data/users.js";
+import demoConversations from "./data/conversationsMockData.js";
 
 export function connectDb() {
     if (!process.env.MONGODB_URI) {
@@ -35,4 +37,10 @@ export async function seedListings() {
             photos: rest.photos || [image],
         }))
     );
+}
+
+// Replace the conversations collection with the demo conversations.
+export async function seedConversations() {
+    await Conversation.deleteMany({});
+    await Conversation.insertMany(demoConversations);
 }
