@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import ListingCard from '../components/ListingCard';
 import './MyListings.css';
+import { authHeaders } from '../auth';
 
 const API = "http://localhost:3000"
 const imageUrl = path => (path?.startsWith("/uploads") ? `${API}${path}` : path)
@@ -11,7 +12,7 @@ const MyListings = () => {
 
   useEffect(() => {
     axios
-      .get(`${API}/api/users/me/listings`)
+      .get(`${API}/api/users/me/listings`, { headers: authHeaders() })
       .then(response => setListings(response.data.active))
       .catch(err => console.log(`Received server error: ${err}`))
   }, [])
@@ -19,7 +20,7 @@ const MyListings = () => {
   const handleRemove = async id => {
     if (window.confirm('Remove this listing?')) {
       try {
-        await axios.delete(`${API}/api/users/me/listings/${id}`)
+        await axios.delete(`${API}/api/users/me/listings/${id}`, { headers: authHeaders() })
         setListings(listings.filter(listing => listing.id !== id))
       } catch (err) {
         console.log(`Received server error: ${err}`)

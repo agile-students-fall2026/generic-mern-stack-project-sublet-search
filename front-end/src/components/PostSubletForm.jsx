@@ -2,6 +2,7 @@ import { useState } from 'react'
 import axios from 'axios'
 import PostSubletPhoto from './PostSubletPhoto'
 import './PostSubletForm.css'
+import { authHeaders } from '../auth'
 
 const PostSublet = () => {
     const [location, setLocation] = useState('')
@@ -45,7 +46,7 @@ const PostSublet = () => {
         try {
             const formData = new FormData()
             photos.forEach(p => formData.append('photos', p.file))
-            const uploadRes = await axios.post(`${API}/api/uploads/listing-images`, formData)
+            const uploadRes = await axios.post(`${API}/api/uploads/listing-images`, formData, { headers: authHeaders() })
 
             await axios.post(`${API}/api/listings`, {
                 title: title,
@@ -55,7 +56,7 @@ const PostSublet = () => {
                 endDate: toDate,
                 description: description,
                 photos: uploadRes.data.urls,
-            })
+            }, { headers: authHeaders() })
     
             setSuccess('Your listing was posted!')
             setTitle('')
