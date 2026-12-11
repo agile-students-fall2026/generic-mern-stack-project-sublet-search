@@ -18,7 +18,10 @@ function ListingCard({ listing, saved, onToggleSave }) {
             <div className="listing-buttons">
                 {onToggleSave && (
                     <button
+                        type="button"
                         className="save-button"
+                        aria-label={saved ? "Unsave listing" : "Save listing"}
+                        aria-pressed={Boolean(saved)}
                         onClick={() => onToggleSave(listing.id)}
                     >
                         {saved ? "Saved" : "Save"}
