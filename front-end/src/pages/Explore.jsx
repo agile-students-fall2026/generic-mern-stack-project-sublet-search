@@ -101,7 +101,14 @@ function Explore({ savedIds, onToggleSave }) {
             </div>
 
             {filteredListings.length === 0 && (
-                <p>No listings match your search or filters.</p>
+                <div>
+                    <p>No sublets match your filters.</p>
+                    {(location !== "" || maxPrice !== "" || availableDate !== "") && (
+                        <button type="button" onClick={clearFilters}>
+                            Clear filters
+                        </button>
+                    )}
+                </div>
             )}
 
             {showFilters && (
