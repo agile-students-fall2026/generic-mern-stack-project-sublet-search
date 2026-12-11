@@ -1,9 +1,19 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { API_URL, imageUrl } from "../imageUrl";
 import "./ViewDetails.css";
 
-const API = "http://localhost:3000";
-const imageUrl = path => (path?.startsWith("/uploads") ? `${API}${path}` : path);
+const formatLongDate = dateString => {
+    const [year, month, day] = String(dateString || "").split("-").map(Number);
+    if (!year || !month || !day) {
+        return null;
+    }
+    return new Date(year, month - 1, day).toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+    });
+};
 
 const ViewDetails = ({ userId }) => {
     const { id } = useParams();
@@ -24,8 +34,9 @@ const ViewDetails = ({ userId }) => {
             setPhotoIndex(0);
 
             try {
-                const response = await fetch(`${API}/api/listings/${id}`, {
-                    headers: userId ? { "x-user-id": userId } : {},
+                const token = localStorage.getItem("token");
+                const response = await fetch(`${API_URL}/api/listings/${id}`, {
+                    headers: token ? { Authorization: `Bearer ${token}` } : {},
                     signal: controller.signal,
                 });
 
@@ -52,7 +63,7 @@ const ViewDetails = ({ userId }) => {
         fetchListing();
 
         return () => controller.abort();
-    }, [id, userId]);
+    }, [id]);
 
     if (loading) {
         return (
@@ -84,6 +95,7 @@ const ViewDetails = ({ userId }) => {
             ? [listing.image]
             : [];
 
+    const availableUntil = formatLongDate(listing.endDate);
     const ownerId = listing.ownerId || listing.userId;
 
     return (
@@ -108,7 +120,7 @@ const ViewDetails = ({ userId }) => {
                 <div className="ListingDetails-thumbs">
                     {photos.map((photo, index) => (
                         <img
-                            key={photo}
+                            key={`${photo}-${index}`}
                             className={index === photoIndex ? "ListingDetails-thumb selected" : "ListingDetails-thumb"}
                             src={imageUrl(photo)}
                             alt={`Photo ${index + 1}`}
@@ -129,6 +141,7 @@ const ViewDetails = ({ userId }) => {
             <section className="ListingDetails-section">
                 <h2>Availability</h2>
                 <p>{listing.availability}</p>
+                {availableUntil && <p>Available until {availableUntil}</p>}
             </section>
 
             {listing.description && (

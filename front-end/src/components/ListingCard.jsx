@@ -1,12 +1,15 @@
 import "./ListingCard.css";
-import { useNavigate } from "react-router-dom"
+import { useNavigate } from "react-router-dom";
+import { imageUrl } from "../imageUrl";
 
 function ListingCard({ listing, saved, onToggleSave }) {
     const navigate = useNavigate();
 
+    const cover = listing.image || listing.photos?.[0];
+
     return (
         <div className="listing-card">
-            <img src={listing.image} alt={listing.title} />
+            <img src={imageUrl(cover)} alt={listing.title} />
 
             <div className="listing-info">
                 <h3>{listing.title}</h3>
@@ -18,10 +21,7 @@ function ListingCard({ listing, saved, onToggleSave }) {
             <div className="listing-buttons">
                 {onToggleSave && (
                     <button
-                        type="button"
                         className="save-button"
-                        aria-label={saved ? "Unsave listing" : "Save listing"}
-                        aria-pressed={Boolean(saved)}
                         onClick={() => onToggleSave(listing.id)}
                     >
                         {saved ? "Saved" : "Save"}
