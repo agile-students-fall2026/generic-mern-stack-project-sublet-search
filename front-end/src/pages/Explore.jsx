@@ -84,7 +84,10 @@ function Explore({ savedIds, onToggleSave }) {
                 </div>
             )}
 
-            <p>{filteredListings.length} listings</p>
+            <p role="status">
+                {filteredListings.length}{" "}
+                {filteredListings.length === 1 ? "sublet" : "sublets"} found
+            </p>
 
             <div className="listings">
                 {filteredListings.map((listing) => (
