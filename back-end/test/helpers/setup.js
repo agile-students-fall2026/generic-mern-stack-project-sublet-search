@@ -9,6 +9,8 @@ import Review from "../../models/Review.js";
 
 process.env.JWT_SECRET ||= "test-secret-for-mocha-only";
 
+process.env.DEMO_PASSWORD = "password123";
+
 let mongod;
 
 export const mochaHooks = {

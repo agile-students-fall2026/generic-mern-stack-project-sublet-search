@@ -84,6 +84,20 @@ describe("Profile API", () => {
         });
     });
 
+    describe("PUT /api/users/me field lengths", () => {
+        it("rejects a name, bio, school or city that is too long", async () => {
+            for (const [field, max] of [["name", 100], ["bio", 500], ["school", 100], ["city", 100]]) {
+                const res = await as(api().put("/api/users/me"), "user1").send({ [field]: "a".repeat(max + 1) });
+                expect(res, field).to.have.status(400);
+            }
+        });
+
+        it("accepts values exactly at the limit", async () => {
+            const res = await as(api().put("/api/users/me"), "user1").send({ bio: "a".repeat(500) });
+            expect(res).to.have.status(200);
+        });
+    });
+
     describe("PUT /api/users/me/verifications", () => {
         it("updates boolean flags only", async () => {
             const res = await as(api().put("/api/users/me/verifications"), "user1")

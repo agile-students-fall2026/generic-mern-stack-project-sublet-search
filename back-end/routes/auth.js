@@ -2,6 +2,7 @@ import express from 'express';
 import bcrypt from "bcryptjs";
 import User from "../models/User.js";
 import { signToken } from "../middleware/auth.js";
+import { signupError } from "../validators/accountRules.js";
 
 const router = express.Router();
 
@@ -19,6 +20,11 @@ router.post("/api/signup", async (req, res) => {
     // Strings only, so something like {"$ne": null} never reaches a query.
     if (![name, email, password].every((v) => typeof v === "string" && v.trim())) {
         return res.status(400).json({ error: "Name, email, and password are required." });
+    }
+
+    const problem = signupError({ name, email, password });
+    if (problem) {
+        return res.status(400).json({ error: problem });
     }
 
     if (await User.exists({ email: email.trim().toLowerCase() })) {

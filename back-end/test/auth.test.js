@@ -21,6 +21,34 @@ describe("Auth API", () => {
             expect(res.body.email).to.equal("riley@nyu.edu");
         });
 
+        it("rejects a malformed email", async () => {
+            for (const email of ["abc", "a@b", "a b@nyu.edu", "@nyu.edu", "riley@", "riley@nyu."]) {
+                const res = await api().post("/api/signup").send({ ...newUser, email });
+                expect(res, email).to.have.status(400);
+                expect(res.body.error).to.match(/valid email/i);
+            }
+        });
+
+        it("rejects a password shorter than 8 characters and accepts exactly 8", async () => {
+            const short = await api().post("/api/signup").send({ ...newUser, password: "1234567" });
+            expect(short).to.have.status(400);
+            expect(short.body.error).to.match(/at least 8/);
+
+            const ok = await api().post("/api/signup").send({ ...newUser, password: "12345678" });
+            expect(ok).to.have.status(201);
+        });
+
+        it("rejects fields that are too long", async () => {
+            const longName = await api().post("/api/signup").send({ ...newUser, name: "a".repeat(101) });
+            expect(longName).to.have.status(400);
+
+            const longEmail = await api().post("/api/signup").send({ ...newUser, email: `${"a".repeat(250)}@nyu.edu` });
+            expect(longEmail).to.have.status(400);
+
+            const longPassword = await api().post("/api/signup").send({ ...newUser, password: "a".repeat(73) });
+            expect(longPassword).to.have.status(400);
+        });
+
         it("stores a bcrypt hash, not the password", async () => {
             const res = await api().post("/api/signup").send(newUser);
             const saved = await User.findById(res.body.id);
