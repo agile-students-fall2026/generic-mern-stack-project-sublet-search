@@ -16,12 +16,12 @@ const userSchema = new mongoose.Schema(
     {
         // String ids so the demo users can keep "user1", "user2", ... (other data refers to them).
         _id: { type: String, default: () => new mongoose.Types.ObjectId().toString() },
-        name: { type: String, required: true, trim: true },
-        email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+        name: { type: String, required: true, trim: true, maxlength: 100 },
+        email: { type: String, required: true, unique: true, lowercase: true, trim: true, maxlength: 254 },
         password: { type: String, required: true },
-        bio: { type: String, default: "" },
-        school: { type: String, default: "" },
-        city: { type: String, default: "" },
+        bio: { type: String, default: "", maxlength: 500 },
+        school: { type: String, default: "", maxlength: 100 },
+        city: { type: String, default: "", maxlength: 100 },
         photo: { type: String, default: "" },
         verifications: {
             eduEmail: { type: Boolean, default: false },

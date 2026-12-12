@@ -7,6 +7,7 @@ import { authenticate, requireAuth } from "../middleware/auth.js";
 import SavedList from "../models/SavedList.js";
 import Listing from "../models/Listing.js";
 import Review from "../models/Review.js";
+import { profileLengthError } from "../validators/accountRules.js";
 
 const app = express.Router();
 
@@ -66,6 +67,11 @@ app.put("/api/users/me", auth, async (req, res) => {
 
   if (body.name !== undefined && !body.name.trim()) {
     return res.status(400).json({ error: "Name cannot be empty." });
+  }
+
+  const tooLong = profileLengthError(body);
+  if (tooLong) {
+    return res.status(400).json({ error: tooLong });
   }
 
   for (const field of allowed) {

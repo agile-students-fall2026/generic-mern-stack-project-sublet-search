@@ -7,7 +7,7 @@ try {
     await seedUsers();
     await seedListings();
     await seedConversations();
-    console.log("Seeded demo users and listings (password: password123).");
+    console.log("Seeded demo users and listings (password: DEMO_PASSWORD from .env).");
 } catch (err) {
     console.error("Seeding failed:", err.message);
     process.exitCode = 1;

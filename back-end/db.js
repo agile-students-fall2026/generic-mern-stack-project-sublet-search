@@ -14,14 +14,17 @@ export function connectDb() {
     return mongoose.connect(process.env.MONGODB_URI);
 }
 
-// Every demo account uses this password.
-const DEMO_PASSWORD_HASH = bcrypt.hashSync("password123", 10);
-
 // Replace the users collection with the demo users.
 export async function seedUsers() {
+    // Every demo account gets this password.
+    if (!process.env.DEMO_PASSWORD) {
+        throw new Error("DEMO_PASSWORD is not set. Add it to back-end/.env.");
+    }
+    const passwordHash = await bcrypt.hash(process.env.DEMO_PASSWORD, 10);
+
     await User.deleteMany({});
     await User.insertMany(
-        demoUsers.map(({ id, ...rest }) => ({ ...rest, _id: id, password: DEMO_PASSWORD_HASH }))
+        demoUsers.map(({ id, ...rest }) => ({ ...rest, _id: id, password: passwordHash }))
     );
 }
 
