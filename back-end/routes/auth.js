@@ -27,15 +27,25 @@ router.post("/api/signup", async (req, res) => {
         return res.status(400).json({ error: problem });
     }
 
+    const duplicate = () =>
+        res.status(409).json({ error: "An account with this email already exists." });
+
     if (await User.exists({ email: email.trim().toLowerCase() })) {
-        return res.status(409).json({ error: "An account with this email already exists." });
+        return duplicate();
     }
 
-    const user = await User.create({
-        name,
-        email,
-        password: await bcrypt.hash(password, 10),
-    });
+    let user;
+    try {
+        user = await User.create({
+            name,
+            email,
+            password: await bcrypt.hash(password, 10),
+        });
+    } catch (err) {
+        // Two signups can both pass the check above; the unique index stops the second.
+        if (err.code === 11000) return duplicate();
+        throw err;
+    }
 
     res.status(201).json(withToken(user));
 });

@@ -215,6 +215,13 @@ describe("Profile API", () => {
             await as(api().delete("/api/users/me/photo"), "user2");
         });
 
+        it("rejects SVG and other types that are not allowed", async () => {
+            const res = await upload("user1", Buffer.from("<svg/>"), "me.svg", "image/svg+xml");
+
+            expect(res).to.have.status(400);
+            expect((await User.findById("user1")).photo).to.equal("");
+        });
+
         it("uploads an image and stores its URL on the profile", async () => {
             const res = await upload("user1");
 

@@ -1,12 +1,18 @@
-export default function TextField(props) {
+import { useId } from "react";
+
+// Extra props (required, minLength, maxLength, autoComplete...) go to the <input>.
+export default function TextField({ label, type, placeholder, value, onChange, ...inputProps }) {
+  const id = useId();
   return (
     <div className="input-group">
-      {props.label && <label>{props.label}</label>}
+      {label && <label htmlFor={id}>{label}</label>}
       <input
-        type={props.type || "text"}
-        placeholder={props.placeholder || ""}
-        value={props.value || ""}
-        onChange={props.onChange}
+        id={id}
+        type={type || "text"}
+        placeholder={placeholder || ""}
+        value={value || ""}
+        onChange={onChange}
+        {...inputProps}
       />
     </div>
   );

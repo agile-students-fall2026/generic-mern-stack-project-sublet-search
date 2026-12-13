@@ -9,6 +9,8 @@ import { authHeaders, getStoredUser, updateStoredUser, clearSession } from "../a
 const API = "http://localhost:3000";
 const imageUrl = (path) => (path?.startsWith("/uploads") ? `${API}${path}` : path);
 
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
 function ProfileContent(props) {
   const navigate = useNavigate();
   const storedUser = getStoredUser();
@@ -81,8 +83,8 @@ function ProfileContent(props) {
     if (!file) return;
 
     setPhotoError("");
-    if (!file.type.startsWith("image/")) {
-      setPhotoError("Please choose an image file.");
+    if (!PHOTO_TYPES.includes(file.type)) {
+      setPhotoError("Use a JPG, PNG, WebP or GIF image.");
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
@@ -159,7 +161,7 @@ function ProfileContent(props) {
             <input
               ref={fileInput}
               type="file"
-              accept="image/*"
+              accept={PHOTO_TYPES.join(",")}
               hidden
               onChange={handlePhotoChange}
             />

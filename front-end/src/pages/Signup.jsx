@@ -4,6 +4,9 @@ import TextField from "../components/TextField";
 import {useNavigate} from "react-router-dom";
 import { saveSession } from "../auth";
 
+const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const MIN_PASSWORD = 8;
+
 export default function SignUp(props) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -15,6 +18,16 @@ export default function SignUp(props) {
   async function handleSignUp(e) {
     e.preventDefault();
     setError("")
+
+    if (!EMAIL_FORMAT.test(email.trim())) {
+      setError("Enter a valid email address.");
+      return;
+    }
+
+    if (password.length < MIN_PASSWORD) {
+      setError(`Password must be at least ${MIN_PASSWORD} characters.`);
+      return;
+    }
 
     if (password !== confirmPassword) {
       setError("Passwords do not match!");
@@ -50,24 +63,37 @@ export default function SignUp(props) {
           <form onSubmit={handleSignUp}>
             <TextField 
               label="Name" 
+              required
+              maxLength={100}
+              autoComplete="name"
               value={name} 
               onChange={(e) => setName(e.target.value)} 
             />
             <TextField 
               label="Email" 
               type="email" 
+              required
+              maxLength={254}
+              autoComplete="email"
               value={email} 
               onChange={(e) => setEmail(e.target.value)} 
             />
             <TextField 
               label="Password" 
               type="password" 
+              required
+              minLength={MIN_PASSWORD}
+              maxLength={72}
+              autoComplete="new-password"
               value={password} 
               onChange={(e) => setPassword(e.target.value)} 
             />
             <TextField 
               label="Confirm Password" 
               type="password" 
+              required
+              maxLength={72}
+              autoComplete="new-password"
               value={confirmPassword} 
               onChange={(e) => setConfirmPassword(e.target.value)} 
             />

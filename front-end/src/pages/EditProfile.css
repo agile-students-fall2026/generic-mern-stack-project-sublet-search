@@ -73,3 +73,10 @@
     font-weight: 500;
     cursor: pointer;
   }
+  .edit-profile-error {
+    color: #b91c1c;
+  }
+
+  .account-card {
+    margin-top: 20px;
+  }

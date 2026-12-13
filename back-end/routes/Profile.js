@@ -1,13 +1,16 @@
 import express from "express";
+import bcrypt from "bcryptjs";
+import mongoose from "mongoose";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
 import User from "../models/User.js";
+import PaymentMethod from "../models/PaymentMethod.js";
 import { authenticate, requireAuth } from "../middleware/auth.js";
 import SavedList from "../models/SavedList.js";
 import Listing from "../models/Listing.js";
 import Review from "../models/Review.js";
-import { profileLengthError } from "../validators/accountRules.js";
+import { passwordError, profileLengthError } from "../validators/accountRules.js";
 
 const app = express.Router();
 
@@ -18,16 +21,28 @@ const AVATAR_DIR = "public/uploads/avatars";
 const AVATAR_URL_PREFIX = "/uploads/avatars/";
 fs.mkdirSync(AVATAR_DIR, { recursive: true });
 
+// Allowed photo types (no SVG, it can contain scripts).
+const AVATAR_TYPES = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+  "image/gif": ".gif",
+};
+
 const avatarUpload = multer({
   storage: multer.diskStorage({
     destination: (req, file, cb) => cb(null, AVATAR_DIR),
     filename: (req, file, cb) => {
       const unique = `${Date.now()}-${Math.round(Math.random() * 1e6)}`;
-      cb(null, `avatar-${unique}${path.extname(file.originalname).toLowerCase()}`);
+      cb(null, `avatar-${unique}${AVATAR_TYPES[file.mimetype]}`);
     },
   }),
   limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => cb(null, file.mimetype.startsWith("image/")),
+  fileFilter: (req, file, cb) => {
+    if (Object.hasOwn(AVATAR_TYPES, file.mimetype)) return cb(null, true);
+    req.badFileType = true;
+    cb(null, false);
+  },
 }).single("photo");
 
 // Delete a previously uploaded avatar file (never touches external URLs).
@@ -100,6 +115,10 @@ app.post("/api/users/me/photo", auth, async (req, res) => {
         .json({ error: tooBig ? "Image must be 5 MB or smaller." : "Upload failed." });
     }
 
+    if (req.badFileType) {
+      return res.status(400).json({ error: "Use a JPG, PNG, WebP or GIF image." });
+    }
+
     if (!req.file) {
       return res.status(400).json({ error: "Please choose an image file." });
     }
@@ -123,6 +142,68 @@ app.delete("/api/users/me/photo", auth, async (req, res) => {
   user.photo = "";
   await user.save();
   res.json(user);
+});
+
+
+app.put("/api/users/me/password", auth, async (req, res) => {
+  const { currentPassword, newPassword } = req.body ?? {};
+
+  if (typeof currentPassword !== "string" || typeof newPassword !== "string" || !currentPassword || !newPassword) {
+    return res.status(400).json({ error: "Current and new password are required." });
+  }
+
+  const user = await User.findById(req.userId);
+
+  if (!user) {
+    return res.status(404).json({ error: "User not found." });
+  }
+
+  if (!(await bcrypt.compare(currentPassword, user.password))) {
+    return res.status(403).json({ error: "Current password is incorrect." });
+  }
+
+  const problem = passwordError(newPassword);
+  if (problem) {
+    return res.status(400).json({ error: problem });
+  }
+
+  if (newPassword === currentPassword) {
+    return res.status(400).json({ error: "New password must be different." });
+  }
+
+  user.password = await bcrypt.hash(newPassword, 10);
+  await user.save();
+  res.status(204).end();
+});
+
+
+// Chat messages stay, since the other person also owns that history.
+app.delete("/api/users/me", auth, async (req, res) => {
+  const { password } = req.body ?? {};
+
+  if (typeof password !== "string" || !password) {
+    return res.status(400).json({ error: "Password is required." });
+  }
+
+  const user = await User.findById(req.userId);
+
+  if (!user) {
+    return res.status(404).json({ error: "User not found." });
+  }
+
+  if (!(await bcrypt.compare(password, user.password))) {
+    return res.status(403).json({ error: "Password is incorrect." });
+  }
+
+  await Listing.deleteMany({ ownerId: user._id });
+  await Review.deleteMany({ $or: [{ authorUserId: user._id }, { targetUserId: user._id }] });
+  await SavedList.deleteOne({ _id: user._id });
+  if (mongoose.isValidObjectId(user._id)) {
+    await PaymentMethod.deleteMany({ userId: user._id });
+  }
+  await user.deleteOne();
+  removeAvatarFile(user.photo);
+  res.status(204).end();
 });
 
 

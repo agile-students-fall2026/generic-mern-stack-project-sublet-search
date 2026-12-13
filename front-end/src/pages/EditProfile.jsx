@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./EditProfile.css";
 import RequireAuth from "../components/RequireAuth";
+import AccountSettings from "../components/AccountSettings";
 import { authHeaders, getStoredUser, updateStoredUser } from "../auth";
 
 function EditProfileContent() {
@@ -16,6 +17,7 @@ function EditProfileContent() {
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     fetch("/api/users/me", { headers: authHeaders() })
@@ -28,7 +30,7 @@ function EditProfileContent() {
           city: data.city || "",
         });
       })
-      .catch((err) => console.error("Failed to load profile:", err))
+      .catch(() => setError("Could not load your profile."))
       .finally(() => setLoading(false));
   }, [userId]);
 
@@ -53,9 +55,11 @@ function EditProfileContent() {
         const updated = await res.json();
         updateStoredUser({ name: updated.name, photo: updated.photo });
         navigate("/app/profile");
+      } else {
+        setError((await res.json()).error);
       }
-    } catch (err) {
-      console.error("Failed to save profile:", err);
+    } catch {
+      setError("Could not save your changes.");
     } finally {
       setSaving(false);
     }
@@ -73,6 +77,7 @@ function EditProfileContent() {
             className="edit-profile-input"
             type="text"
             name="name"
+            maxLength={100}
             value={form.name}
             onChange={handleChange}
             required
@@ -84,6 +89,7 @@ function EditProfileContent() {
           <textarea
             className="edit-profile-textarea"
             name="bio"
+            maxLength={500}
             rows="3"
             value={form.bio}
             onChange={handleChange}
@@ -96,6 +102,7 @@ function EditProfileContent() {
             className="edit-profile-input"
             type="text"
             name="school"
+            maxLength={100}
             value={form.school}
             onChange={handleChange}
           />
@@ -107,10 +114,13 @@ function EditProfileContent() {
             className="edit-profile-input"
             type="text"
             name="city"
+            maxLength={100}
             value={form.city}
             onChange={handleChange}
           />
         </label>
+
+        {error && <p className="edit-profile-error">{error}</p>}
 
         <div className="edit-profile-actions">
           <button
@@ -129,6 +139,8 @@ function EditProfileContent() {
           </button>
         </div>
       </form>
+
+      <AccountSettings />
     </div>
   );
 }

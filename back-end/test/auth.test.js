@@ -49,6 +49,13 @@ describe("Auth API", () => {
             expect(longPassword).to.have.status(400);
         });
 
+        it("creates only one account when the same email signs up twice at once", async () => {
+            const results = await Promise.all([1, 2, 3].map(() => api().post("/api/signup").send(newUser)));
+
+            expect(results.map((r) => r.status).sort()).to.deep.equal([201, 409, 409]);
+            expect(await User.countDocuments({ email: "riley@nyu.edu" })).to.equal(1);
+        });
+
         it("stores a bcrypt hash, not the password", async () => {
             const res = await api().post("/api/signup").send(newUser);
             const saved = await User.findById(res.body.id);

@@ -5,6 +5,7 @@ import path from "path";
 import fs from "fs";
 import { body, matchedData } from "express-validator";
 import Listing from "../models/Listing.js";
+import User from "../models/User.js";
 import { authenticate, requireAuth } from "../middleware/auth.js";
 import { listingRules, handleValidation } from "../validators/listingRules.js";
 
@@ -110,6 +111,11 @@ router.post("/api/listings", requireAuth, listingRules(false), handleValidation,
 
     if (new Date(data.startDate) > new Date(data.endDate)) {
         return res.status(400).json({ error: "startDate must be on or before endDate." });
+    }
+
+    // A token stays valid after its account is deleted.
+    if (!(await User.exists({ _id: req.userId }))) {
+        return res.status(401).json({ error: "This account no longer exists." });
     }
 
     const listing = await Listing.create({ ...data, ownerId: req.userId });
