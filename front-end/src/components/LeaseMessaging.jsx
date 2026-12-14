@@ -115,8 +115,12 @@ export default function LeaseMessaging({
 
     return (
         <div className="lease-messaging">
-            <button type="button" onClick={onBack}>Back to messages</button>
-            <h2>{otherUserName}</h2>
+            <div className="chat-header">
+                <button type="button" className="back-button" onClick={onBack}>
+                    ← Back
+                </button>
+                <h2>{otherUserName}</h2>
+            </div>
 
             <div className="message-box">
                 {loading && <p>Loading messages...</p>}
@@ -147,7 +151,7 @@ export default function LeaseMessaging({
                 })}
             </div>
 
-            {error && <p>{error}</p>}
+            {error && <p className="chat-error">{error}</p>}
 
             <form onSubmit={handleSend} className="message-form">
                 <input
