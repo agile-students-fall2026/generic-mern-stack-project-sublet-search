@@ -3,6 +3,7 @@ import ChatDashboardElement from "../components/ChatDashboardElement"
 import "./Messages.css";
 
 import { useCallback, useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 
 function saveUnreadCount(count) {
     localStorage.setItem("unreadMessageCount", String(count));
@@ -10,6 +11,7 @@ function saveUnreadCount(count) {
 }
 
 export default function Messages(){
+    const location = useLocation();
     const token = localStorage.getItem("token");
     const user = JSON.parse(localStorage.getItem("user"));
     const currentUserId = user ? user.id : null;
@@ -24,12 +26,18 @@ export default function Messages(){
                     headers: { Authorization: "Bearer " + token }
                 });
 
-                if (!response.ok) {
-                    throw new Error("Could not load conversations.");
-                }
 
                 const data = await response.json();
                 setConversations(data);
+
+                if (location.state && location.state.conversationId) {
+                    for (const convo of data) {
+                        if (convo.conversationId === location.state.conversationId) {
+                            setCurrentConversation(convo);
+                        }
+                    }
+
+                }
 
                 const unreadCount = data.reduce((total, conversation) => {
                     const readField =
@@ -49,7 +57,7 @@ export default function Messages(){
         }
 
         loadConversations();
-    }, [currentUserId, token]);
+    }, [currentUserId, token, location.state]);
 
     function getUserName(userId) {
         if (userId === "user1") {
