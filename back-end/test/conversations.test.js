@@ -41,12 +41,18 @@ describe("Conversations API", () => {
 
     it("should create a conversation", async () => {
         const res = await as(api().post("/api/conversations"))
-            .send({ userTwo: "user2" });
+            .send({ userTwo: "user3" });
 
         expect(res).to.have.status(200);
         expect(res.body.userOne).to.equal("user1");
-        expect(res.body.userTwo).to.equal("user2");
+        expect(res.body.userTwo).to.equal("user3");
         expect(res.body.messages).to.be.an("array").that.is.empty;
+    });
+
+    it("should reuse an existing conversation", async () => {
+        const res = await as(api().post("/api/conversations")).send({ userTwo: "user2" });
+
+        expect(res.body.conversationId).to.equal(1);
     });
 
     it("should send a message as the logged-in user", async () => {

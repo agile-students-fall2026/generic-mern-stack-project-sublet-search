@@ -3,6 +3,7 @@ import fs from "fs";
 import multer from "multer";
 import path from "path";
 import Conversation from "../models/Conversation.js";
+import User from "../models/User.js";
 import { authenticate, requireAuth } from "../middleware/auth.js";
 
 const router = express.Router();
@@ -27,7 +28,12 @@ router.get("/", async (req, res) => {
         $or: [{ userOne: req.userId }, { userTwo: req.userId }]
     })
 
-    return res.json(userConvos)
+    // Add the other person's name so the chat list can show it.
+    const otherId = (c) => (c.userOne === req.userId ? c.userTwo : c.userOne)
+    const users = await User.find({ _id: { $in: userConvos.map(otherId) } }, "name")
+    const names = Object.fromEntries(users.map((u) => [u._id, u.name]))
+
+    return res.json(userConvos.map((c) => ({ ...c.toObject(), otherName: names[otherId(c)] })))
 })
 
 router.get("/:conversationId/messages", async (req, res) => {
@@ -50,6 +56,17 @@ router.post("/", async (req, res) => {
 
     if (!req.body.userTwo){
         return res.status(400).send("Missing user two parameter")
+    }
+
+    // Reuse the chat if these two already have one.
+    const existing = await Conversation.findOne({
+        $or: [
+            { userOne: req.userId, userTwo: body.userTwo },
+            { userOne: body.userTwo, userTwo: req.userId }
+        ]
+    })
+    if (existing) {
+        return res.json(existing)
     }
 
     const newId = await Conversation.countDocuments() + 1

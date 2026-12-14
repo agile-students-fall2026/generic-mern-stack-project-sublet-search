@@ -3,6 +3,7 @@ import ChatDashboardElement from "../components/ChatDashboardElement"
 import "./Messages.css";
 
 import { useCallback, useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 
 function saveUnreadCount(count) {
     localStorage.setItem("unreadMessageCount", String(count));
@@ -14,7 +15,8 @@ export default function Messages(){
     const user = JSON.parse(localStorage.getItem("user"));
     const currentUserId = user ? user.id : null;
     const [conversations, setConversations] = useState([]);
-    const [currentConversation, setCurrentConversation] = useState(null);
+    // A listing's "Message" button passes the chat to open.
+    const [currentConversation, setCurrentConversation] = useState(useLocation().state?.conversation ?? null);
     const [error, setError] = useState("");
 
     useEffect(() => {
@@ -51,16 +53,6 @@ export default function Messages(){
         loadConversations();
     }, [currentUserId, token]);
 
-    function getUserName(userId) {
-        if (userId === "user1") {
-            return "Alice Johnson";
-        }
-        if (userId === "user2") {
-            return "Bob Smith";
-        }
-        return userId;
-    }
-
     const handleMessagesRead = useCallback((readCount) => {
         const savedCount = Number(
             localStorage.getItem("unreadMessageCount") || 0
@@ -69,16 +61,11 @@ export default function Messages(){
     }, []);
 
     if (currentConversation) {
-        const otherUserId =
-            currentConversation.userOne === currentUserId
-                ? currentConversation.userTwo
-                : currentConversation.userOne;
-
         return (
             <LeaseMessaging
                 conversationId={currentConversation.conversationId}
                 currentUserId={currentUserId}
-                otherUserName={getUserName(otherUserId)}
+                otherUserName={currentConversation.otherName}
                 onMessagesRead={handleMessagesRead}
                 onBack={() => setCurrentConversation(null)}
             />
@@ -91,23 +78,16 @@ export default function Messages(){
             {error && <p>{error}</p>}
             {!error && conversations.length === 0 && <p>No conversations.</p>}
             <ul className="conversation-list">
-                {conversations.map((conversation) => {
-                    const otherUserId =
-                        conversation.userOne === currentUserId
-                            ? conversation.userTwo
-                            : conversation.userOne;
-
-                    return (
+                {conversations.map((conversation) => (
                     <li key={conversation.conversationId}>
                         <ChatDashboardElement
-                            sublessor={getUserName(otherUserId)}
+                            sublessor={conversation.otherName || "Deleted user"}
                             subletName="Open conversation"
                             lastActive=""
                             onOpen={() => setCurrentConversation(conversation)}
                         />
                     </li>
-                    );
-                })}
+                ))}
             </ul>
         </div>
     );
