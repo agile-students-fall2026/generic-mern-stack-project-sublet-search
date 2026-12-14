@@ -78,7 +78,8 @@ router.get("/api/listings/:listingId", async (req, res) => {
         return res.status(404).json({ error: "Listing not found." });
     }
 
-    res.json(listing);
+    const owner = await User.findById(listing.ownerId, "name school photo");
+    res.json({ ...listing.toJSON(), owner });
 });
 
 fs.mkdirSync("public/uploads", { recursive: true });

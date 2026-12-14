@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { API_URL, imageUrl } from "../imageUrl";
+import { authHeaders } from "../auth";
 import "./ViewDetails.css";
 
 const formatLongDate = dateString => {
@@ -23,6 +24,7 @@ const ViewDetails = ({ userId }) => {
     const [photoIndex, setPhotoIndex] = useState(0);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [messageError, setMessageError] = useState("");
 
     useEffect(() => {
         const controller = new AbortController();
@@ -64,6 +66,20 @@ const ViewDetails = ({ userId }) => {
 
         return () => controller.abort();
     }, [id]);
+
+    async function handleMessage() {
+        const response = await fetch("/api/conversations", {
+            method: "POST",
+            headers: authHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify({ userTwo: listing.ownerId }),
+        });
+        if (!response.ok) {
+            setMessageError("Could not start the chat. Please log in again.");
+            return;
+        }
+        const conversation = { ...(await response.json()), otherName: listing.owner.name };
+        navigate("/app/messages", { state: { conversation } });
+    }
 
     if (loading) {
         return (
@@ -151,13 +167,25 @@ const ViewDetails = ({ userId }) => {
                 </section>
             )}
 
-            {userId && ownerId && String(userId) !== String(ownerId) && (
-                <button
-                    type="button"
-                    onClick={() => navigate(`/app/reviewForm/${ownerId}`)}
-                >
-                    Leave a Review
-                </button>
+            {listing.owner && (
+                <section className="ListingDetails-section">
+                    <h2>Posted by</h2>
+                    {listing.owner.photo && (
+                        <img className="ListingDetails-avatar" src={imageUrl(listing.owner.photo)} alt="" />
+                    )}
+                    <p>{listing.owner.name}</p>
+                    {listing.owner.school && <p>{listing.owner.school}</p>}
+                    {!userId && <button type="button" onClick={() => navigate("/")}>Log in to message</button>}
+                    {userId && String(userId) !== String(ownerId) && (
+                        <>
+                            <button type="button" onClick={handleMessage}>Message</button>
+                            <button type="button" onClick={() => navigate(`/app/reviewForm/${ownerId}`)}>
+                                Leave a Review
+                            </button>
+                        </>
+                    )}
+                    {messageError && <p>{messageError}</p>}
+                </section>
             )}
         </main>
     );
