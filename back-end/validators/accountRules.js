@@ -25,6 +25,11 @@ export function signupError({ name, email, password }) {
     if (!EMAIL_FORMAT.test(cleanEmail)) {
         return "Enter a valid email address.";
     }
+    return passwordError(password);
+}
+
+// Returns an error message, or null when a new password is acceptable.
+export function passwordError(password) {
     if (password.length < LIMITS.passwordMin) {
         return `Password must be at least ${LIMITS.passwordMin} characters.`;
     }

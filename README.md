@@ -76,6 +76,7 @@ npm install
 ```dotenv
 MONGODB_URI=mongodb+srv://YOUR_DB_USER:YOUR_ENCODED_PASSWORD@YOUR_ATLAS_HOST/sublet_search_dev?retryWrites=true&w=majority
 JWT_SECRET=REPLACE_WITH_A_RANDOM_SECRET
+DEMO_PASSWORD=CHOOSE_A_DEMO_PASSWORD
 PORT=3000
 ```
 
@@ -85,6 +86,7 @@ Use the Atlas-provided host and the database name agreed upon by the team. Perce
 | --- | --- |
 | `MONGODB_URI` | Required. Atlas connection string for the development database. |
 | `JWT_SECRET` | Required. Secret used to sign and verify authentication tokens. |
+| `DEMO_PASSWORD` | Required for seeding. Password given to the demo accounts. |
 | `PORT` | Optional. The backend defaults to `3000`, which matches the Vite proxy. |
 
 The backend loads these variables with `dotenv`. Git ignores `back-end/.env`. Keep real credentials out of the README and version control. Share any required `.env` with course staff through the private team channel.
@@ -99,7 +101,7 @@ From `back-end/`, run:
 npm run seed
 ```
 
-After seeding, sign in with `nana@nyu.edu` or `morgan@nyu.edu` and the demo password `password123`. These are synthetic accounts for the demo.
+After seeding, sign in with `nana@nyu.edu` or `morgan@nyu.edu` and the password you set as `DEMO_PASSWORD`. These are synthetic accounts for the demo.
 
 ### 5. Start the backend
 
