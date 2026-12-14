@@ -2,12 +2,14 @@ import express from "express";
 import fs from "fs";
 import multer from "multer";
 import path from "path";
+import mongoose from "mongoose";
 import Conversation from "../models/Conversation.js";
+import User from "../models/User.js";
+import Listing from "../models/Listing.js";
 import { authenticate, requireAuth } from "../middleware/auth.js";
 
 const router = express.Router();
 
-// You must be logged in to use chat. The logged-in user's id is req.userId.
 router.use(authenticate, requireAuth);
 
 fs.mkdirSync("public/uploads/documents", { recursive: true });
@@ -46,21 +48,58 @@ router.get("/:conversationId/messages", async (req, res) => {
 
 
 router.post("/", async (req, res) => {
-    const body = req.body
+    const myId = req.userId
+    const otherId = req.body.userTwo
+    const listingId = req.body.listingId
 
-    if (!req.body.userTwo){
+    if (!otherId){
         return res.status(400).send("Missing user two parameter")
     }
 
-    const newId = await Conversation.countDocuments() + 1
+    if (otherId == myId){
+        return res.status(400).send("You can't message yourself")
+    }
+
+    const otherUser = await User.findById(otherId)
+    if (!otherUser){
+        return res.status(404).send("User not found")
+    }
+
+    if (listingId){
+        if (!mongoose.isValidObjectId(listingId)){
+            return res.status(404).send("Listing not found")
+        }
+        const listing = await Listing.findById(listingId)
+        if (!listing){
+            return res.status(404).send("Listing not found")
+        }
+    }
+
+    const oldConvo = await Conversation.findOne({
+        $or: [
+            { userOne: myId, userTwo: otherId },
+            { userOne: otherId, userTwo: myId }
+        ]
+    })
+    if (oldConvo){
+        return res.json(oldConvo)
+    }
+
+    let newId = 1
+    const lastConvo = await Conversation.findOne().sort({ conversationId: -1 })
+    if (lastConvo){
+        newId = lastConvo.conversationId + 1
+    }
+
     const newConvo = await Conversation.create({
         conversationId: newId,
-        userOne: req.userId,
-        userTwo: body.userTwo,
+        userOne: myId,
+        userTwo: otherId,
+        listingId: listingId,
         messages: []
     })
 
-    res.json(newConvo)
+    res.status(201).json(newConvo)
 })
 
 router.post("/:conversationId/messages", async (req, res) => {
