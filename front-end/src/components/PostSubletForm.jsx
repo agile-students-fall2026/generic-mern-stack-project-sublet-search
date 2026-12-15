@@ -14,7 +14,6 @@ const PostSublet = () => {
     const [error, setError] = useState('')
     const [title, setTitle] = useState('')
     const [success, setSuccess] = useState('')
-    const API = 'http://localhost:3000'
 
     const handlePhotoSelect = e => {
         const chosen = Array.from(e.target.files).map(file => ({file: file, url: URL.createObjectURL(file),}))
@@ -46,9 +45,9 @@ const PostSublet = () => {
         try {
             const formData = new FormData()
             photos.forEach(p => formData.append('photos', p.file))
-            const uploadRes = await axios.post(`${API}/api/uploads/listing-images`, formData, { headers: authHeaders() })
+            const uploadRes = await axios.post("/api/uploads/listing-images", formData, { headers: authHeaders() })
 
-            await axios.post(`${API}/api/listings`, {
+            await axios.post("/api/listings", {
                 title: title,
                 location: location,
                 price: price,
