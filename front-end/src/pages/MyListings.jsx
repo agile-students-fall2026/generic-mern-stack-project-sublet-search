@@ -4,15 +4,12 @@ import ListingCard from '../components/ListingCard';
 import './MyListings.css';
 import { authHeaders } from '../auth';
 
-const API = "http://localhost:3000"
-const imageUrl = path => (path?.startsWith("/uploads") ? `${API}${path}` : path)
-
 const MyListings = () => {
   const [listings, setListings] = useState([])
 
   useEffect(() => {
     axios
-      .get(`${API}/api/users/me/listings`, { headers: authHeaders() })
+      .get("/api/users/me/listings", { headers: authHeaders() })
       .then(response => setListings(response.data.active))
       .catch(err => console.log(`Received server error: ${err}`))
   }, [])
@@ -20,7 +17,7 @@ const MyListings = () => {
   const handleRemove = async id => {
     if (window.confirm('Remove this listing?')) {
       try {
-        await axios.delete(`${API}/api/users/me/listings/${id}`, { headers: authHeaders() })
+        await axios.delete(`/api/users/me/listings/${id}`, { headers: authHeaders() })
         setListings(listings.filter(listing => listing.id !== id))
       } catch (err) {
         console.log(`Received server error: ${err}`)
@@ -38,7 +35,7 @@ const MyListings = () => {
         <div className="MyListings-grid">
           {listings.map(listing => (
             <div key={listing.id} className="MyListings-item">
-              <ListingCard listing={{ ...listing, image: imageUrl(listing.image) }} />
+              <ListingCard listing={listing} />
               <button
                 type="button"
                 className="MyListings-remove"

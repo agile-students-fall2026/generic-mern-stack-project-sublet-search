@@ -5,9 +5,7 @@ import "./Profile.css";
 import { useState, useEffect, useRef } from "react";
 import RequireAuth from "../components/RequireAuth";
 import { authHeaders, getStoredUser, updateStoredUser, clearSession } from "../auth";
-
-const API = "http://localhost:3000";
-const imageUrl = (path) => (path?.startsWith("/uploads") ? `${API}${path}` : path);
+import { imageUrl } from "../imageUrl";
 
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
