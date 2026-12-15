@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { API_URL, imageUrl } from "../imageUrl";
+import { authHeaders } from "../auth";
 import "./ViewDetails.css";
 
 const formatLongDate = dateString => {
@@ -65,6 +66,20 @@ const ViewDetails = ({ userId }) => {
 
         return () => controller.abort();
     }, [id]);
+
+    async function handleMessage() {
+        const response = await fetch("/api/conversations", {
+            method: "POST",
+            headers: authHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify({ userTwo: listing.ownerId }),
+        });
+        if (!response.ok) {
+            setMessageError("Could not start the chat. Please log in again.");
+            return;
+        }
+        const conversation = { ...(await response.json()), otherName: listing.owner.name };
+        navigate("/app/messages", { state: { conversation } });
+    }
 
     if (loading) {
         return (

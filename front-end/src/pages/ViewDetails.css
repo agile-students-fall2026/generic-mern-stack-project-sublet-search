@@ -70,3 +70,9 @@
     margin: 0;
     line-height: 1.5;
 }
+.ListingDetails-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    object-fit: cover;
+}

@@ -29,7 +29,12 @@ router.get("/", async (req, res) => {
         $or: [{ userOne: req.userId }, { userTwo: req.userId }]
     })
 
-    return res.json(userConvos)
+    // Add the other person's name so the chat list can show it.
+    const otherId = (c) => (c.userOne === req.userId ? c.userTwo : c.userOne)
+    const users = await User.find({ _id: { $in: userConvos.map(otherId) } }, "name")
+    const names = Object.fromEntries(users.map((u) => [u._id, u.name]))
+
+    return res.json(userConvos.map((c) => ({ ...c.toObject(), otherName: names[otherId(c)] })))
 })
 
 router.get("/:conversationId/messages", async (req, res) => {
