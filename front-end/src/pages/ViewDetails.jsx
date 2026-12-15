@@ -24,7 +24,7 @@ const ViewDetails = ({ userId }) => {
     const [photoIndex, setPhotoIndex] = useState(0);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
-    const [messageError, setMessageError] = useState("");
+    const [chatError, setChatError] = useState("");
 
     useEffect(() => {
         const controller = new AbortController();
@@ -114,6 +114,24 @@ const ViewDetails = ({ userId }) => {
     const availableUntil = formatLongDate(listing.endDate);
     const ownerId = listing.ownerId || listing.userId;
 
+    async function messageOwner() {
+        setChatError("");
+        const token = localStorage.getItem("token");
+
+        const response = await fetch("/api/conversations", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: "Bearer " + token
+            },
+            body: JSON.stringify({ userTwo: ownerId, listingId: listing.id })
+        });
+
+
+        const convo = await response.json();
+        navigate("/app/messages", { state: { conversationId: convo.conversationId } });
+    }
+
     return (
         <main className="ListingDetails">
             <button
@@ -167,25 +185,20 @@ const ViewDetails = ({ userId }) => {
                 </section>
             )}
 
-            {listing.owner && (
-                <section className="ListingDetails-section">
-                    <h2>Posted by</h2>
-                    {listing.owner.photo && (
-                        <img className="ListingDetails-avatar" src={imageUrl(listing.owner.photo)} alt="" />
-                    )}
-                    <p>{listing.owner.name}</p>
-                    {listing.owner.school && <p>{listing.owner.school}</p>}
-                    {!userId && <button type="button" onClick={() => navigate("/")}>Log in to message</button>}
-                    {userId && String(userId) !== String(ownerId) && (
-                        <>
-                            <button type="button" onClick={handleMessage}>Message</button>
-                            <button type="button" onClick={() => navigate(`/app/reviewForm/${ownerId}`)}>
-                                Leave a Review
-                            </button>
-                        </>
-                    )}
-                    {messageError && <p>{messageError}</p>}
-                </section>
+            {userId && ownerId && String(userId) !== String(ownerId) && (
+                <button type="button" onClick={messageOwner}>
+                    Message Owner
+                </button>
+            )}
+            {chatError && <p>{chatError}</p>}
+
+            {userId && ownerId && String(userId) !== String(ownerId) && (
+                <button
+                    type="button"
+                    onClick={() => navigate(`/app/reviewForm/${ownerId}`)}
+                >
+                    Leave a Review
+                </button>
             )}
         </main>
     );

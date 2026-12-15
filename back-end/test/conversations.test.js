@@ -43,16 +43,71 @@ describe("Conversations API", () => {
         const res = await as(api().post("/api/conversations"))
             .send({ userTwo: "user3" });
 
-        expect(res).to.have.status(200);
+        expect(res).to.have.status(201);
         expect(res.body.userOne).to.equal("user1");
         expect(res.body.userTwo).to.equal("user3");
         expect(res.body.messages).to.be.an("array").that.is.empty;
     });
 
-    it("should reuse an existing conversation", async () => {
-        const res = await as(api().post("/api/conversations")).send({ userTwo: "user2" });
+    it("should give back the old conversation instead of making a second one", async () => {
+        const res = await as(api().post("/api/conversations"))
+            .send({ userTwo: "user2" });
 
+        expect(res).to.have.status(200);
         expect(res.body.conversationId).to.equal(1);
+    });
+
+    it("should find the old conversation even when the other user starts it", async () => {
+        const res = await as(api().post("/api/conversations"), "user2")
+            .send({ userTwo: "user1" });
+
+        expect(res).to.have.status(200);
+        expect(res.body.conversationId).to.equal(1);
+    });
+
+    it("should not let you message yourself", async () => {
+        const res = await as(api().post("/api/conversations"))
+            .send({ userTwo: "user1" });
+
+        expect(res).to.have.status(400);
+    });
+
+    it("should reject a user that does not exist", async () => {
+        const res = await as(api().post("/api/conversations"))
+            .send({ userTwo: "nobody" });
+
+        expect(res).to.have.status(404);
+    });
+
+    it("should save the listing the chat is about", async () => {
+        const listingId = "000000000000000000000001";
+        const res = await as(api().post("/api/conversations"))
+            .send({ userTwo: "user3", listingId: listingId });
+
+        expect(res).to.have.status(201);
+        expect(res.body.listingId).to.equal(listingId);
+    });
+
+    it("should reject a listing that does not exist", async () => {
+        const res = await as(api().post("/api/conversations"))
+            .send({ userTwo: "user3", listingId: "not-a-real-listing" });
+
+        expect(res).to.have.status(404);
+    });
+
+    it("should give the new chat an id bigger than all the old ones", async () => {
+        const allConvos = await as(api().get("/api/conversations"));
+        let biggest = 0;
+        for (const convo of allConvos.body) {
+            if (convo.conversationId > biggest) {
+                biggest = convo.conversationId;
+            }
+        }
+
+        const res = await as(api().post("/api/conversations"))
+            .send({ userTwo: "user3" });
+
+        expect(res.body.conversationId).to.be.above(biggest);
     });
 
     it("should send a message as the logged-in user", async () => {
