@@ -60,6 +60,13 @@ function App() {
                     return;
                 }
 
+                // Expired or invalid token: log out so the user can sign in again.
+                if (error.response?.status === 401) {
+                    clearSession();
+                    setUser(null);
+                    return;
+                }
+
                 console.error("Error fetching saved listings:", error);
                 setSavedListings([]);
                 setSaveError("Could not load saved listings.");
