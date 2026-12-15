@@ -5,6 +5,8 @@ import conversationsRouter from "./routes/ConversationsRouter.js";
 import myListingsRouter from "./routes/MyListings.js";
 import cors from "cors"
 import profileRoutes from "./routes/Profile.js";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const app = express();
 
@@ -28,5 +30,18 @@ app.get("/api/listings", async (req, res) => {
 });
 
 app.use(profileRoutes);
+
+const frontendDist = fileURLToPath(new URL("../front-end/dist/", import.meta.url));
+const frontendIndex = fileURLToPath(
+    new URL("../front-end/dist/index.html", import.meta.url)
+);
+
+if (existsSync(frontendIndex)) {
+    app.use(express.static(frontendDist));
+
+    app.get(/^(?!\/(?:api|uploads|assets)(?:\/|$))\//, (_req, res) => {
+        res.sendFile(frontendIndex);
+    });
+}
 
 export default app;
