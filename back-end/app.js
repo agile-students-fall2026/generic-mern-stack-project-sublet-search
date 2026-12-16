@@ -3,6 +3,7 @@ import Listing from "./models/Listing.js";
 import authRoutes from "./routes/auth.js";
 import conversationsRouter from "./routes/ConversationsRouter.js";
 import myListingsRouter from "./routes/MyListings.js";
+import applicationsRouter from "./routes/Applications.js";
 import cors from "cors"
 import profileRoutes from "./routes/Profile.js";
 import { existsSync } from "node:fs";
@@ -23,6 +24,7 @@ app.use((req, res, next) => {
 app.use(authRoutes);
 app.use("/api/conversations", conversationsRouter);
 app.use(myListingsRouter);
+app.use(applicationsRouter);
 
 app.get("/api/listings", async (req, res) => {
     const listings = await Listing.find({ active: true });
