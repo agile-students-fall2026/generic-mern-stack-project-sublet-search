@@ -6,6 +6,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import { seedUsers, seedListings, seedConversations } from "../../db.js";
 import SavedList from "../../models/SavedList.js";
 import Review from "../../models/Review.js";
+import Application from "../../models/Application.js";
 
 process.env.JWT_SECRET ||= "test-secret-for-mocha-only";
 
@@ -26,6 +27,7 @@ export const mochaHooks = {
     async beforeEach() {
         await SavedList.deleteMany({});
         await Review.deleteMany({});
+        await Application.deleteMany({});
 
         await seedUsers();
         await seedListings();
