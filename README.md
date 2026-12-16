@@ -4,6 +4,10 @@ Sublet Search is a mobile-friendly web application designed to help students and
 
 This project is developed for the Fall 2026 Agile Software Development & DevOps course at New York University.
 
+## Live App
+
+[Open Sublet Search](https://sublet-search-backend.onrender.com/)
+
 ## Product Vision
 
 For students and renters seeking temporary housing, Sublet Search aims to provide an accessible way to discover available sublets, compare options, and communicate with people offering properties.
